@@ -1,4 +1,11 @@
 {
   "extends": "@react-native/typescript-config/tsconfig.json",
-  "exclude": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**"]
+  "exclude": [
+    "**/node_modules",
+    "**/Pods",
+    "**/Pods/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**"
+  ]
 }

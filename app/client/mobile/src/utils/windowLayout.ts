@@ -56,3 +56,25 @@ export function composerBottom(overlap: number, restingBottom: number, keyboardO
 export function messageListBottomInset(bottom: number, composerHeight: number): number {
   return Math.max(0, bottom + Math.max(0, composerHeight));
 }
+
+// The login splash used to center a fixed illustration on top of the title.
+// On the Duo cover display (466 x 678) that drawing covers the tagline.
+// Keep it in the stack under the tagline, and drop it when the window is
+// too short to show a readable figure without covering the buttons.
+export function splashArtSize(
+  windowWidth: number,
+  windowHeight: number,
+  options?: {maxWidth?: number; maxHeight?: number; reserved?: number; minHeight?: number},
+): {width: number; height: number} {
+  const maxWidth = options?.maxWidth ?? 286;
+  const maxHeight = options?.maxHeight ?? 257;
+  const reserved = options?.reserved ?? 460;
+  const minHeight = options?.minHeight ?? 80;
+  const available = windowHeight - reserved;
+  if (!(available >= minHeight) || !(windowWidth > 48) || !(maxHeight > 0)) {
+    return {width: 0, height: 0};
+  }
+  const height = Math.min(maxHeight, available);
+  const width = Math.min(maxWidth, windowWidth - 48, height * (maxWidth / maxHeight));
+  return {width, height};
+}

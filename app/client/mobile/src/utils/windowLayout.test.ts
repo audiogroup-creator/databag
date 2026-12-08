@@ -1,4 +1,4 @@
-import {composerBottom, keyboardOverlap, layoutForWindow, messageListBottomInset} from './windowLayout';
+import {composerBottom, keyboardOverlap, layoutForWindow, messageListBottomInset, splashArtSize} from './windowLayout';
 
 describe('layoutForWindow', () => {
   test('uses the split layout on the Duo inner display and on iPad', () => {
@@ -47,5 +47,23 @@ describe('composerBottom', () => {
   test('keeps the list inset equal to the composer plus the keyboard', () => {
     const bottom = composerBottom(476, 34, 0);
     expect(messageListBottomInset(bottom, 64)).toBe(540);
+  });
+});
+
+describe('splashArtSize', () => {
+  test('shrinks the figure on the cover display so the tagline stays clear', () => {
+    const art = splashArtSize(466, 678);
+    expect(art.height).toBeGreaterThan(0);
+    expect(art.height).toBeLessThan(257);
+    expect(art.width).toBeLessThanOrEqual(286);
+  });
+
+  test('uses the full figure on the inner display and on iPad', () => {
+    expect(splashArtSize(669, 951)).toEqual({width: 286, height: 257});
+    expect(splashArtSize(1024, 1366)).toEqual({width: 286, height: 257});
+  });
+
+  test('hides the figure when the window is too short', () => {
+    expect(splashArtSize(678, 466)).toEqual({width: 0, height: 0});
   });
 });
