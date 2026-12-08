@@ -53,16 +53,17 @@ const AllTab = React.memo(function AllTab({
   return (
     <FlatList
       style={styles.smCards}
-      contentInset={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
       scrollIndicatorInsets={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
       contentInsetAdjustmentBehavior="never"
+      alwaysBounceHorizontal={false}
+      showsHorizontalScrollIndicator={false}
       data={data}
       initialNumToRender={10}
       maxToRenderPerBatch={5}
       windowSize={10}
       updateCellsBatchingPeriod={50}
       removeClippedSubviews={true}
-      contentContainerStyle={styles.cardsContainer}
+      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right}]}
       showsVerticalScrollIndicator={false}
       renderItem={({item}) => {
         const syncStatus = item.status === 'connected' && item.offsync ? 'offsync' : item.status;
@@ -190,16 +191,17 @@ const RequestedTab = React.memo(function RequestedTab({
   return (
     <FlatList
       style={styles.smCards}
-      contentInset={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
       scrollIndicatorInsets={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
       contentInsetAdjustmentBehavior="never"
+      alwaysBounceHorizontal={false}
+      showsHorizontalScrollIndicator={false}
       data={data}
       initialNumToRender={10}
       maxToRenderPerBatch={5}
       windowSize={10}
       updateCellsBatchingPeriod={50}
       removeClippedSubviews={true}
-      contentContainerStyle={styles.cardsContainer}
+      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right}]}
       showsVerticalScrollIndicator={false}
       renderItem={({item}) => {
         const flair = item.status === 'connected' && item.offsync ? <Icon key="host" source="warning-circle" size={18} color={theme.colors.offsync} /> : <></>;
@@ -294,16 +296,17 @@ const ConnectedTab = React.memo(function ConnectedTab({
   return (
     <FlatList
       style={styles.smCards}
-      contentInset={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
       scrollIndicatorInsets={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
       contentInsetAdjustmentBehavior="never"
+      alwaysBounceHorizontal={false}
+      showsHorizontalScrollIndicator={false}
       data={data}
       initialNumToRender={10}
       maxToRenderPerBatch={5}
       windowSize={10}
       updateCellsBatchingPeriod={50}
       removeClippedSubviews={true}
-      contentContainerStyle={styles.cardsContainer}
+      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right}]}
       showsVerticalScrollIndicator={false}
       renderItem={({item}) => {
         const syncStatus = item.offsync ? 'offsync' : item.status;

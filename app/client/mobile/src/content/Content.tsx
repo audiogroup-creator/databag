@@ -18,9 +18,12 @@ const ChannelListCover = createContext<ChannelListInset>({bottom: 0, left: 0, ri
 
 function channelCoverProps(inset: ChannelListInset) {
   return {
-    contentInset: {top: 0, right: inset.right, bottom: inset.bottom, left: inset.left},
+    // Vertical inset only. Horizontal contentInset makes a vertical list scroll sideways.
+    contentInset: {top: 0, right: 0, bottom: inset.bottom, left: 0},
     scrollIndicatorInsets: {top: 0, right: inset.right, bottom: inset.bottom, left: inset.left},
     contentInsetAdjustmentBehavior: 'never' as const,
+    alwaysBounceHorizontal: false,
+    showsHorizontalScrollIndicator: false,
   };
 }
 
@@ -55,7 +58,7 @@ const AllTab = React.memo(function AllTab({
   return (
     <FlatList
       style={styles.channels}
-      contentContainerStyle={styles.flatListContent}
+      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right}]}
       {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
@@ -251,7 +254,7 @@ const UnreadTab = React.memo(function UnreadTab({
   return (
     <FlatList
       style={styles.channels}
-      contentContainerStyle={styles.flatListContent}
+      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right}]}
       {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
@@ -422,7 +425,7 @@ const FavoritesTab = React.memo(function FavoritesTab({
   return (
     <FlatList
       style={styles.channels}
-      contentContainerStyle={styles.flatListContent}
+      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right}]}
       {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
