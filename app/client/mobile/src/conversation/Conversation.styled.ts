@@ -27,6 +27,7 @@ export const styles = StyleSheet.create({
     paddingLeft: 12,
     paddingRight: 12,
     paddingBottom: 8,
+    flexShrink: 0,
   },
   frame: {
     borderRadius: 8,
@@ -193,6 +194,9 @@ export const styles = StyleSheet.create({
   messageList: {
     width: '100%',
     minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 0,
   },
   messages: {
     paddingBottom: 64,
@@ -382,5 +386,22 @@ export const styles = StyleSheet.create({
   },
   keyboardSpacer: {
     width: '100%',
+    flexShrink: 0,
+  },
+  accessory: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderTopWidth: 0.5,
+  },
+  accessoryButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  accessoryLabel: {
+    fontSize: 17,
+    fontWeight: '600',
   },
 });

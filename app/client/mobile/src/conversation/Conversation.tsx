@@ -1,5 +1,5 @@
-import React, {useEffect, useState, useRef} from 'react';
-import {Animated, useAnimatedValue, Platform, Keyboard, KeyboardEvent, TextInput as RawInput, Modal, ScrollView, Pressable, View, FlatList} from 'react-native';
+import React, {useEffect, useState, useRef, useContext} from 'react';
+import {Animated, useAnimatedValue, Platform, Keyboard, KeyboardEvent, TextInput as RawInput, InputAccessoryView, Modal, ScrollView, Pressable, View, FlatList, useWindowDimensions} from 'react-native';
 import {styles} from './Conversation.styled';
 import {useConversation} from './useConversation.hook';
 import {Message} from '../message/Message';
@@ -15,9 +15,14 @@ import {VideoFile} from './videoFile/VideoFile';
 import {AudioFile} from './audioFile/AudioFile';
 import {BinaryFile} from './binaryFile/BinaryFile';
 import DocumentPicker from 'react-native-document-picker';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
+import {AppContext} from '../context/AppContext';
+import {ContextType} from '../context/ContextType';
+import {composerLift} from '../utils/windowLayout';
+import {conversationScrollKey, readConversationScroll, saveConversationScroll} from './conversationScroll';
 
 const SCROLL_THRESHOLD = 16;
+const CONVERSATION_INPUT_ACCESSORY = 'databagConversationInput';
 
 export type MediaAsset = {
   encrypted?: {type: string; thumb: string; label: string; extension: string; parts: {blockIv: string; partId: string}[]};
@@ -36,8 +41,13 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   const [selected, setSelected] = useState(null as null | string);
   const [colorMenu, setColorMenu] = useState(false);
   const [sizeModal, setSizeModal] = useState(false);
-  const thread = useRef();
+  const app = useContext(AppContext) as ContextType;
+  const insets = useSafeAreaInsets();
+  const {height: windowHeight} = useWindowDimensions();
+  const thread = useRef<any>(null);
   const scrolled = useRef(false);
+  const restoredScroll = useRef(false);
+  const scrollKeyRef = useRef('');
   const contentHeight = useRef(0);
   const contentLead = useRef(null);
   const scrollOffset = useRef(0);
@@ -48,8 +58,8 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [focused, setFocused] = useState(false);
 
-  function onKeyboardShow(event: KeyboardEvent) {
-    setKeyboardHeight(event.endCoordinates.height);
+  function onKeyboardFrame(event: KeyboardEvent) {
+    setKeyboardHeight(Math.max(0, event.endCoordinates?.height ?? 0));
   }
 
   function onKeyboardHide() {
@@ -57,15 +67,17 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   }
 
   useEffect(() => {
-    const onShow = Keyboard.addListener('keyboardDidShow', onKeyboardShow);
-    const onHide = Keyboard.addListener('keyboardDidHide', onKeyboardHide);
+    // Will-change tracks an interactive dismiss. Did-show is the Android event.
+    // Focus is cleared by the close button, not here: unmounting during a fold
+    // or Split View resize has to keep the open channel and its draft.
+    const frameEvent = Platform.OS === 'ios' ? 'keyboardWillChangeFrame' : 'keyboardDidShow';
+    const onFrame = Keyboard.addListener(frameEvent, onKeyboardFrame);
+    const onHide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', onKeyboardHide);
 
     return () => {
-      onShow.remove();
+      onFrame.remove();
       onHide.remove();
-      actions.close();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const alertParams = {
@@ -138,7 +150,22 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
     }, 250);
   };
 
+  const focusedChannel = app.state.focus && typeof app.state.focus.getFocused === 'function' ? app.state.focus.getFocused() : null;
+  scrollKeyRef.current = focusedChannel ? conversationScrollKey(focusedChannel.cardId, focusedChannel.channelId) : '';
+
   const onContent = (width, height) => {
+    if (!restoredScroll.current && thread.current) {
+      restoredScroll.current = true;
+      const saved = scrollKeyRef.current ? readConversationScroll(scrollKeyRef.current) : 0;
+      if (saved > 0) {
+        scrollOffset.current = saved;
+        scrolled.current = saved > SCROLL_THRESHOLD;
+        thread.current.scrollToOffset({offset: saved, animated: false});
+      }
+      contentLead.current = state.topics.length > 0 ? state.topics[0].topicId : null;
+      contentHeight.current = height;
+      return;
+    }
     const currentLead = state.topics.length > 0 ? state.topics[0].topicId : null;
     if (scrolled.current) {
       if (currentLead !== contentLead.current) {
@@ -164,6 +191,9 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
       }
     }
     scrollOffset.current = offset;
+    if (scrollKeyRef.current) {
+      saveConversationScroll(scrollKeyRef.current, offset);
+    }
   };
 
   const addImage = async () => {
@@ -238,7 +268,8 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
     }
   });
 
-  const offset = state.keyboardOffset + keyboardHeight - (Platform.OS === 'ios' && layout === 'large' ? 0 : Platform.OS === 'ios' ? 96 : 80)
+  const reservedBottom = layout === 'large' ? insets.bottom : Platform.OS === 'ios' ? 96 : 80;
+  const offset = Math.max(0, composerLift({windowHeight, keyboardHeight, keyboardOffset: state.keyboardOffset, reservedBottom}));
   const disableImage = !state.detailSet || !state.detail?.enableImage;
   const disableVideo = !state.detailSet || !state.detail?.enableVideo;
   const disableAudio = !state.detailSet || !state.detail?.enableAudio;
@@ -292,6 +323,8 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
             inverted
             ref={thread}
             onScroll={onScroll}
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardShouldPersistTaps="handled"
             data={state.topics}
             initialNumToRender={32}
             showsVerticalScrollIndicator={false}
@@ -412,12 +445,23 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
                   )}
                 </Menu>
                 <View style={styles.textInput}>
+                  {Platform.OS === 'ios' && (
+                    <InputAccessoryView nativeID={CONVERSATION_INPUT_ACCESSORY}>
+                      <View style={[styles.accessory, {backgroundColor: theme.colors.elevation.level2, borderTopColor: theme.colors.outlineVariant}]}>
+                        <Pressable accessibilityRole="button" onPress={() => Keyboard.dismiss()} style={styles.accessoryButton}>
+                          <Text style={[styles.accessoryLabel, {color: theme.colors.primary}]}>Done</Text>
+                        </Pressable>
+                      </View>
+                    </InputAccessoryView>
+                  )}
                   <RawInput
                     multiline={true}
                     mode="outlined"
                     dense={true}
                     onFocus={() => setFocused(true)}
                     onBlur={() => setFocused(false)}
+                    blurOnSubmit={false}
+                    inputAccessoryViewID={Platform.OS === 'ios' ? CONVERSATION_INPUT_ACCESSORY : undefined}
                     style={{color: state.textColorSet ? state.textColor : theme.colors.onSurface, fontSize: state.textSize}}
                     outlineColor="transparent"
                     activeOutlineColor={Colors.placeholder}
