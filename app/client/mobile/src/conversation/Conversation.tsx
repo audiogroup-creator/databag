@@ -58,9 +58,9 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   const scale = useAnimatedValue(0);
   const [options, setOptions] = useState(false);
   const theme = useTheme();
-  const blurType = theme.colors.name === 'dark' ? 'dark' : 'light';
-  const glassTint = theme.colors.name === 'dark' ? 'rgba(22,22,22,0.38)' : 'rgba(255,255,255,0.42)';
-  const glassFallback = theme.colors.name === 'dark' ? 'rgba(28,28,28,0.92)' : 'rgba(246,246,246,0.94)';
+  const blurType = theme.dark ? 'dark' : 'light';
+  const glassTint = theme.dark ? 'rgba(22,22,22,0.38)' : 'rgba(255,255,255,0.42)';
+  const glassFallback = theme.dark ? 'rgba(28,28,28,0.92)' : 'rgba(246,246,246,0.94)';
 
   const alertParams = {
     title: state.strings.operationFailed,
