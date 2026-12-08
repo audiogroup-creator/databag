@@ -5,21 +5,21 @@ import {styles} from './Content.styled';
 import {useContent} from './useContent.hook';
 import {Channel} from '../channel/Channel';
 import {Selector} from '../selector/Selector';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BlurView} from '@react-native-community/blur';
 import {Confirm} from '../confirm/Confirm';
 import {useKeyboardOverlap} from '../utils/useKeyboardOverlap';
 
 const keyExtractor = (channel: any) => `${channel.cardId}:${channel.channelId}`;
 
-// Distance from the bottom of the window to the top of the keyboard.
-// The channel list keeps its height; only the scrollable area grows.
-const ChannelListCover = createContext(0);
+// Keyboard overlap plus the side safe area. The list keeps its height.
+type ChannelListInset = {bottom: number; left: number; right: number};
+const ChannelListCover = createContext<ChannelListInset>({bottom: 0, left: 0, right: 0});
 
-function channelCoverProps(cover: number) {
+function channelCoverProps(inset: ChannelListInset) {
   return {
-    contentInset: {top: 0, right: 0, bottom: cover, left: 0},
-    scrollIndicatorInsets: {top: 0, right: 0, bottom: cover, left: 0},
+    contentInset: {top: 0, right: inset.right, bottom: inset.bottom, left: inset.left},
+    scrollIndicatorInsets: {top: 0, right: inset.right, bottom: inset.bottom, left: inset.left},
     contentInsetAdjustmentBehavior: 'never' as const,
   };
 }
@@ -602,7 +602,11 @@ export function Content({
   const [, setAdding] = useState(false);
   const theme = useTheme();
   const keyboardOverlap = useKeyboardOverlap();
+  const insets = useSafeAreaInsets();
   const channelCover = layout === 'large' ? keyboardOverlap : 0;
+  // Large layout is the left pane, flush with the screen's left edge only.
+  const listLeft = insets.left;
+  const listRight = layout === 'large' ? 0 : insets.right;
   const [alert, setAlert] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [leave, setLeave] = useState(null as null | {cardId: string | null; channelId: string});
@@ -738,7 +742,7 @@ export function Content({
   const emptyTab = !allTab && !unreadTab && !favoritesTab;
 
   return (
-    <ChannelListCover.Provider value={channelCover}>
+    <ChannelListCover.Provider value={{bottom: channelCover, left: listLeft, right: listRight}}>
     <View style={styles.container}>
       <View style={styles.content}>
         <Surface elevation={layout === 'large' ? 3 : 9} mode="flat" style={layout === 'large' ? styles.searchInputPad : {}}>
@@ -817,7 +821,7 @@ export function Content({
           </View>
         </View>
         { layout !== 'large' && (
-          <View style={styles.tabs}>
+          <View style={[styles.tabs, {paddingLeft: 16 + listLeft, paddingRight: 16 + listRight}]}>
             <Pressable style={tab === 'all' ? styles.opaque : styles.opacity} onPress={() => setTab('all')}>
               <Surface style={styles.tab} elevation={tab === 'all' ? 10 : 2}>
                 <Text style={tab === 'all' ? styles.tabSet : styles.tabUnset} color="white">

@@ -1,6 +1,6 @@
 import React, {useState, useEffect, useContext} from 'react';
 import {Platform, Pressable, View, useColorScheme} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {RingContextProvider} from '../context/RingContext';
 import {styles} from './Session.styled';
 import {IconButton, Surface, Text, Icon, useTheme} from 'react-native-paper';
@@ -155,6 +155,7 @@ export function SessionSmall({share}: {share: {filePath: string; mimeType: strin
   const [disconnected, setDisconnected] = useState(false);
   const [showDisconnected, setShowDisconnected] = useState(false);
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
 
   const textContact = (cardId: null | string) => {
     setTextCard({cardId});
@@ -206,7 +207,9 @@ export function SessionSmall({share}: {share: {filePath: string; mimeType: strin
         <Surface elevation={9}>
           <SafeAreaView style={styles.full} edges={['top']}>
             <View style={styles.screen}>
-              <Ring />
+              <View style={{paddingLeft: insets.left, paddingRight: insets.right}}>
+                <Ring />
+              </View>
               <View style={[styles.body, showContent]}>
                 <ContentTab share={share} textCard={textCard} scheme={scheme} contentTab={contentTab} />
               </View>

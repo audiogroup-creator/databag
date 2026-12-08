@@ -15,7 +15,7 @@ import {VideoFile} from './videoFile/VideoFile';
 import {AudioFile} from './audioFile/AudioFile';
 import {BinaryFile} from './binaryFile/BinaryFile';
 import DocumentPicker from 'react-native-document-picker';
-import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AppContext} from '../context/AppContext';
 import {ContextType} from '../context/ContextType';
 import {composerBottom, messageListBottomInset} from '../utils/windowLayout';
@@ -254,6 +254,10 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   // On the wide pane the view itself reaches the screen bottom, so the
   // resting inset is the safe area once. An open keyboard replaces that
   // inset; it is not added to it.
+  // The right pane is flush with the screen's right edge only. A full-width
+  // phone or cover display is flush with both, including a side status bar.
+  const padLeft = layout === 'large' ? 0 : insets.left;
+  const padRight = insets.right;
   const restingBottom = layout === 'large' ? insets.bottom : 96;
   const composerOffset = composerBottom(keyboardOverlap, restingBottom, state.keyboardOffset);
   const listBottomInset = messageListBottomInset(composerOffset, composerHeight);
@@ -265,7 +269,7 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   return (
     <View style={styles.component}>
       <View style={styles.content}>
-        <SafeAreaView style={styles.thread} edges={['left', 'right']}>
+        <View style={styles.thread}>
           <FlatList
             style={[styles.messageListFill, {opacity: state.showMessages ? 1 : 0}]}
             inverted
@@ -283,8 +287,10 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
             // Inverted list: paddingTop is the visual bottom. It matches a
             // bottom content inset of keyboard overlap plus composer height,
             // so the newest message can scroll clear of the floating composer.
-            contentContainerStyle={{paddingTop: listBottomInset, paddingBottom: headerHeight}}
-            scrollIndicatorInsets={{top: listBottomInset, bottom: headerHeight}}
+            // Left and right clear a side status bar. Absolute children ignore
+            // SafeAreaView padding, so the insets are applied directly.
+            contentContainerStyle={{paddingTop: listBottomInset, paddingBottom: headerHeight, paddingLeft: padLeft, paddingRight: padRight}}
+            scrollIndicatorInsets={{top: listBottomInset, bottom: headerHeight, left: padLeft, right: padRight}}
             renderItem={({item}) => {
               const {host} = state;
               const card = state.cards.get(item.guid) || null;
@@ -293,21 +299,21 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
             }}
             keyExtractor={topic => topic.topicId}
           />
-          {state.showMessages && state.topics.length === 0 && <Text style={styles.empty}>{state.strings.noMessages}</Text>}
+          {state.showMessages && state.topics.length === 0 && <Text style={[styles.empty, {left: 24 + padLeft, right: 24 + padRight}]}>{state.strings.noMessages}</Text>}
           {!state.showMessages && (
-            <View style={styles.loading}>
+            <View style={[styles.loading, {left: padLeft, right: padRight}]}>
               <ActivityIndicator size="large" />
             </View>
           )}
           {state.showMessages && more && (
-            <View style={styles.more}>
+            <View style={[styles.more, {left: padLeft, right: padRight}]}>
               <ActivityIndicator />
             </View>
           )}
           <View onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)} style={styles.floatingHeader} pointerEvents="box-none">
             <BlurView pointerEvents="none" style={styles.glassFill} blurType={blurType} blurAmount={20} reducedTransparencyFallbackColor={glassFallback} />
             <View pointerEvents="none" style={[styles.glassFill, {backgroundColor: glassTint}]} />
-            <View style={layout === 'large' ? {...styles.safeAreaHeader, borderColor: 'transparent'} : styles.safeAreaNav}>
+            <View style={layout === 'large' ? {...styles.safeAreaHeader, borderColor: 'transparent', marginLeft: 16 + padLeft, marginRight: 16 + padRight} : {...styles.safeAreaNav, paddingLeft: 8 + padLeft, paddingRight: 8 + padRight}}>
             <Pressable style={styles.navIcon} onPress={onClose}>
               { layout === 'large' && (
                 <Icon size={32} source="close" />
@@ -344,7 +350,7 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
             </Pressable>
             </View>
           </View>
-          <View onLayout={event => setComposerHeight(event.nativeEvent.layout.height)} style={[styles.floatingComposer, {bottom: composerOffset}]}>
+          <View onLayout={event => setComposerHeight(event.nativeEvent.layout.height)} style={[styles.floatingComposer, {bottom: composerOffset, left: 12 + padLeft, right: 12 + padRight}]}>
             <BlurView pointerEvents="none" style={styles.glassFill} blurType={blurType} blurAmount={24} reducedTransparencyFallbackColor={glassFallback} />
             <View pointerEvents="none" style={[styles.glassFill, {backgroundColor: glassTint}]} />
             <View style={{...styles.frame, borderColor: theme.colors.outlineVariant, backgroundColor: 'transparent'}}>
@@ -442,10 +448,13 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
                 <View style={styles.textInput}>
                   {Platform.OS === 'ios' && (
                     <InputAccessoryView nativeID={CONVERSATION_INPUT_ACCESSORY}>
-                      <View style={[styles.accessory, {backgroundColor: theme.colors.elevation.level2, borderTopColor: theme.colors.outlineVariant}]}>
-                        <Pressable accessibilityRole="button" onPress={() => Keyboard.dismiss()} style={styles.accessoryButton}>
-                          <Text style={[styles.accessoryLabel, {color: theme.colors.primary}]}>Done</Text>
-                        </Pressable>
+                      <View style={[styles.accessory, {borderTopColor: theme.colors.outlineVariant}]}>
+                        <View pointerEvents="none" style={[styles.accessoryFill, {left: -insets.left, right: -insets.right, backgroundColor: theme.colors.elevation.level2}]} />
+                        <View style={{paddingLeft: insets.left, paddingRight: insets.right, flexGrow: 1, alignItems: 'flex-end'}}>
+                          <Pressable accessibilityRole="button" onPress={() => Keyboard.dismiss()} style={styles.accessoryButton}>
+                            <Text style={[styles.accessoryLabel, {color: theme.colors.primary}]}>Done</Text>
+                          </Pressable>
+                        </View>
                       </View>
                     </InputAccessoryView>
                   )}
@@ -481,7 +490,7 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
               </View>
             </View>
           </View>
-        </SafeAreaView>
+        </View>
       </View>
       <Confirm show={alert} params={alertParams} />
       <Confirm show={mediaError} params={errParams} />

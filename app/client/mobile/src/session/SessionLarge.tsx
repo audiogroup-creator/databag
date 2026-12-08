@@ -238,7 +238,7 @@ function HomeScreen({nav}) {
   return (
     <View style={styles.frame}>
       <View style={styles.left}>
-        <Surface style={{ ...styles.identity, borderColor: theme.colors.elevation.level0 }} elevation={1} mode="flat">
+        <Surface style={{ ...styles.identity, borderColor: theme.colors.elevation.level0, paddingLeft: insets.left }} elevation={1} mode="flat">
           <Identity openSettings={nav.settings.openDrawer} openContacts={nav.contacts.openDrawer} />
         </Surface>
         <Surface style={styles.channels} elevation={0} mode="flat">
@@ -248,7 +248,7 @@ function HomeScreen({nav}) {
       <Surface elevation={2} style={styles.right} mode="flat">
         {!nav.focus && !nav.assemble && <Base />}
         <SafeAreaView style={styles.right} edges={['top']}>
-          <View style={styles.ring}>
+          <View style={[styles.ring, {paddingRight: insets.right}]}>
             <Ring />
           </View>
           <View style={styles.workarea}>

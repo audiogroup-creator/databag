@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useRef, useEffect} from 'react';
+import React, {useState, useCallback, useRef, useEffect, useContext, createContext} from 'react';
 import {Surface, Icon, IconButton, Menu, Button, Text, TextInput, useTheme} from 'react-native-paper';
 import {Pressable, FlatList, View, Platform} from 'react-native';
 import {styles} from './Contacts.styled';
@@ -6,10 +6,11 @@ import {useContacts} from './useContacts.hook';
 import {Card} from '../card/Card';
 import {ContactParams} from '../profile/Profile';
 import {Confirm} from '../confirm/Confirm';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BlurView} from '@react-native-community/blur';
 
 const keyExtractor = (card: any) => card.cardId;
+const ContactEdge = createContext({left: 0, right: 0});
 
 const AllTab = React.memo(function AllTab({
   data,
@@ -48,9 +49,13 @@ const AllTab = React.memo(function AllTab({
   allowUnsealed: boolean;
   sealSet: boolean;
 }) {
+  const edge = useContext(ContactEdge);
   return (
     <FlatList
       style={styles.smCards}
+      contentInset={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
+      scrollIndicatorInsets={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
+      contentInsetAdjustmentBehavior="never"
       data={data}
       initialNumToRender={10}
       maxToRenderPerBatch={5}
@@ -181,9 +186,13 @@ const RequestedTab = React.memo(function RequestedTab({
   accept: (card: any) => void;
   openContact: (params: any) => void;
 }) {
+  const edge = useContext(ContactEdge);
   return (
     <FlatList
       style={styles.smCards}
+      contentInset={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
+      scrollIndicatorInsets={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
+      contentInsetAdjustmentBehavior="never"
       data={data}
       initialNumToRender={10}
       maxToRenderPerBatch={5}
@@ -281,9 +290,13 @@ const ConnectedTab = React.memo(function ConnectedTab({
   allowUnsealed: boolean;
   sealSet: boolean;
 }) {
+  const edge = useContext(ContactEdge);
   return (
     <FlatList
       style={styles.smCards}
+      contentInset={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
+      scrollIndicatorInsets={{top: 0, right: edge.right, bottom: 0, left: edge.left}}
+      contentInsetAdjustmentBehavior="never"
       data={data}
       initialNumToRender={10}
       maxToRenderPerBatch={5}
@@ -388,6 +401,7 @@ export function Contacts({
   textContact: (cardId: null | string) => void;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const [menuAction, setMenuAction] = useState(null as null | string);
   const {state, actions} = useContacts();
   const [more, setMore] = useState(null as null | string);
@@ -495,6 +509,7 @@ export function Contacts({
   }, [actions]);
 
   return (
+    <ContactEdge.Provider value={{left: insets.left, right: insets.right}}>
     <View style={styles.component}>
       <View style={styles.contacts}>
         <Surface elevation={layout === 'large' ? 3 : 9} mode="flat" style={styles.surfaceMaxWidth}>
@@ -580,7 +595,7 @@ export function Contacts({
           </View>
         </View>
 
-        <View style={styles.tabs}>
+        <View style={[styles.tabs, {paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right}]}>
           <Pressable style={tab === 'all' ? styles.opaque : styles.opacity} onPress={() => setTab('all')}>
             <Surface style={styles.tab} elevation={tab === 'all' ? 10 : 2}>
               <Text style={tab === 'all' ? styles.tabSet : styles.tabUnset} color="white">
@@ -606,5 +621,6 @@ export function Contacts({
       </View>
       <Confirm show={alert} params={alertParams} />
     </View>
+    </ContactEdge.Provider>
   );
 }

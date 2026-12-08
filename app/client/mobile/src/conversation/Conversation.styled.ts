@@ -434,6 +434,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderTopWidth: 0.5,
+    overflow: 'visible',
+  },
+  accessoryFill: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
   },
   accessoryButton: {
     paddingHorizontal: 12,
