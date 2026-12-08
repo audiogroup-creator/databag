@@ -12,6 +12,20 @@ import fileType from 'react-native-file-type';
 const IMAGE_SCALE_SIZE = 128 * 1024;
 const LOAD_DEBOUNCE = 1000;
 
+function unsentForFocus(app: ContextType): UnsentTopic {
+  const focus = app.state.focus;
+  if (focus && typeof focus.getFocused === 'function') {
+    const focused = focus.getFocused();
+    if (focused) {
+      const saved = app.actions.getUnsent(focused.cardId, focused.channelId);
+      if (saved) {
+        return {message: saved.message ?? null, assets: saved.assets ?? []};
+      }
+    }
+  }
+  return {message: null, assets: []};
+}
+
 async function getImageThumb(path: string, type: string, size: number) {
   if (size < IMAGE_SCALE_SIZE) {
     const info = await fileType(path);
@@ -33,10 +47,11 @@ async function getVideoThumb(path: string, position?: number) {
 }
 
 export function useConversation() {
-  const mute = useRef(false);
-  const unsent = useRef({message: null, assets: []} as UnsentTopic);
   const app = useContext(AppContext) as ContextType;
   const display = useContext(DisplayContext) as ContextType;
+  const seeded = unsentForFocus(app);
+  const mute = useRef(false);
+  const unsent = useRef(seeded);
   const [state, setState] = useState({
     detail: undefined as FocusDetail | null | undefined,
     strings: display.state.strings,
@@ -54,10 +69,10 @@ export function useConversation() {
     sealed: false,
     access: false,
     subject: '',
-    message: null,
+    message: seeded.message,
     subjectNames: [],
     unknownContacts: 0,
-    assets: [] as {type: string; path: string; mime?: string; position?: number; label?: string; size?: number}[],
+    assets: seeded.assets,
     textColor: '#444444',
     textColorSet: false,
     textSize: 16,

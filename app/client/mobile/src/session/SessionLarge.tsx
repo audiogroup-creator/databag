@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useEffect} from 'react';
+import React, {useState, useCallback, useEffect, useContext} from 'react';
 import {Pressable, View, useColorScheme} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {RingContextProvider} from '../context/RingContext';
@@ -16,6 +16,8 @@ import {Members} from '../members/Members';
 import {Base} from '../base/Base';
 import {Conversation} from '../conversation/Conversation';
 import {useSession} from './useSession.hook';
+import {AppContext} from '../context/AppContext';
+import {ContextType} from '../context/ContextType';
 import {NavigationContainer, DefaultTheme, DarkTheme} from '@react-navigation/native';
 import {createDrawerNavigator} from '@react-navigation/drawer';
 import {Colors} from '../constants/Colors';
@@ -267,6 +269,7 @@ function HomeScreen({nav}) {
 }
 
 export function SessionLarge({share}: {share: {filePath: string; mimeType: string}}) {
+  const app = useContext(AppContext) as ContextType;
   const {state} = useSession();
   const scheme = useColorScheme();
   const [tab, setTab] = useState('content');
@@ -275,7 +278,9 @@ export function SessionLarge({share}: {share: {filePath: string; mimeType: strin
   const [dismissed, setDismissed] = useState(false);
   const [disconnected, setDisconnected] = useState(false);
   const [showDisconnected, setShowDisconnected] = useState(false);
-  const [focus, setFocus] = useState(false);
+  // Opening the inner display mounts this pane fresh. Keep showing the thread
+  // that was already open instead of dropping back to the empty state.
+  const [focus, setFocus] = useState(() => Boolean(app.state.focus));
   const [assemble, setAssemble] = useState(false);
 
   const textContact = (cardId: null | string) => {

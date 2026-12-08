@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, useContext} from 'react';
 import {Platform, Pressable, View, useColorScheme} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {RingContextProvider} from '../context/RingContext';
@@ -15,7 +15,9 @@ import {Conversation} from '../conversation/Conversation';
 import {Assemble} from '../assemble/Assemble';
 import {Members} from '../members/Members';
 import {useSession} from './useSession.hook';
-import {NavigationContainer, DefaultTheme, DarkTheme} from '@react-navigation/native';
+import {NavigationContainer, DefaultTheme, DarkTheme, useNavigationContainerRef} from '@react-navigation/native';
+import {AppContext} from '../context/AppContext';
+import {ContextType} from '../context/ContextType';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {Colors} from '../constants/Colors';
 import {Ring} from '../ring/Ring';
@@ -29,13 +31,23 @@ const ContentStack = createNativeStackNavigator();
 const OnboardStack = createNativeStackNavigator();
 
 function ContentTab({scheme, textCard, contentTab, share}: {scheme: string; textCard: {cardId: null | string}; contentTab: () => void; share: {filePath: string; mimeType: string}}) {
+  const app = useContext(AppContext) as ContextType;
+  const navigationRef = useNavigationContainerRef();
   const openConversation = props => {
     props.navigation.navigate('conversation');
     contentTab();
   };
 
+  // Folding onto the cover display swaps in this stack. The channel stays
+  // selected in app state, so reopen it on top of the list and Back still works.
+  const restoreConversation = () => {
+    if (app.state.focus) {
+      navigationRef.navigate('conversation');
+    }
+  };
+
   return (
-    <NavigationContainer theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <NavigationContainer ref={navigationRef} onReady={restoreConversation} theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <ContentStack.Navigator initialRouteName="contacts" screenOptions={{headerShown: false}}>
         <ContentStack.Screen name="content" options={{headerBackTitleVisible: false}}>
           {props => (
@@ -209,7 +221,7 @@ export function SessionSmall({share}: {share: {filePath: string; mimeType: strin
               <Surface style={styles.tabContainer} elevation={4}>
                 <BlurView style={styles.blur} blurType="light" blurAmount={8} reducedTransparencyFallbackColor="dark" />
                 <View style={[styles.tabBar, {backgroundColor: theme.colors.bar}]}>
-                  <SafeAreaView edges={['bottom']}>
+                  <SafeAreaView edges={['bottom', 'left', 'right']}>
                     <View style={styles.tabs}>
                       {tab === 'content' && (
                         <IconButton
