@@ -1,4 +1,4 @@
-import React, {useEffect, useState, useCallback} from 'react';
+import React, {useEffect, useState, useCallback, useContext, createContext} from 'react';
 import {Surface, IconButton, Icon, Menu, Button, Text, TextInput, useTheme} from 'react-native-paper';
 import {Pressable, Platform, FlatList, View} from 'react-native';
 import {styles} from './Content.styled';
@@ -8,8 +8,21 @@ import {Selector} from '../selector/Selector';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {BlurView} from '@react-native-community/blur';
 import {Confirm} from '../confirm/Confirm';
+import {useKeyboardOverlap} from '../utils/useKeyboardOverlap';
 
 const keyExtractor = (channel: any) => `${channel.cardId}:${channel.channelId}`;
+
+// Distance from the bottom of the window to the top of the keyboard.
+// The channel list keeps its height; only the scrollable area grows.
+const ChannelListCover = createContext(0);
+
+function channelCoverProps(cover: number) {
+  return {
+    contentInset: {top: 0, right: 0, bottom: cover, left: 0},
+    scrollIndicatorInsets: {top: 0, right: 0, bottom: cover, left: 0},
+    contentInsetAdjustmentBehavior: 'never' as const,
+  };
+}
 
 const AllTab = React.memo(function AllTab({
   focused,
@@ -38,10 +51,12 @@ const AllTab = React.memo(function AllTab({
   setLeave: (params: any) => void;
   setRemove: (params: any) => void;
 }) {
+  const cover = useContext(ChannelListCover);
   return (
     <FlatList
       style={styles.channels}
       contentContainerStyle={styles.flatListContent}
+      {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
       maxToRenderPerBatch={4}
@@ -232,10 +247,12 @@ const UnreadTab = React.memo(function UnreadTab({
   setLeave: (params: any) => void;
   setRemove: (params: any) => void;
 }) {
+  const cover = useContext(ChannelListCover);
   return (
     <FlatList
       style={styles.channels}
       contentContainerStyle={styles.flatListContent}
+      {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
       maxToRenderPerBatch={4}
@@ -401,10 +418,12 @@ const FavoritesTab = React.memo(function FavoritesTab({
   setLeave: (params: any) => void;
   setRemove: (params: any) => void;
 }) {
+  const cover = useContext(ChannelListCover);
   return (
     <FlatList
       style={styles.channels}
       contentContainerStyle={styles.flatListContent}
+      {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
       maxToRenderPerBatch={4}
@@ -582,6 +601,8 @@ export function Content({
   const {state, actions} = useContent();
   const [, setAdding] = useState(false);
   const theme = useTheme();
+  const keyboardOverlap = useKeyboardOverlap();
+  const channelCover = layout === 'large' ? keyboardOverlap : 0;
   const [alert, setAlert] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [leave, setLeave] = useState(null as null | {cardId: string | null; channelId: string});
@@ -717,6 +738,7 @@ export function Content({
   const emptyTab = !allTab && !unreadTab && !favoritesTab;
 
   return (
+    <ChannelListCover.Provider value={channelCover}>
     <View style={styles.container}>
       <View style={styles.content}>
         <Surface elevation={layout === 'large' ? 3 : 9} mode="flat" style={layout === 'large' ? styles.searchInputPad : {}}>
@@ -824,5 +846,6 @@ export function Content({
       <Confirm show={Boolean(leave)} busy={leaving} params={leaveParams} />
       <Confirm show={Boolean(admin)} params={adminParams} />
     </View>
+    </ChannelListCover.Provider>
   );
 }

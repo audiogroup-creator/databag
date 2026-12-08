@@ -1,4 +1,4 @@
-import {composerLift, layoutForWindow} from './windowLayout';
+import {composerBottom, keyboardOverlap, layoutForWindow, messageListBottomInset} from './windowLayout';
 
 describe('layoutForWindow', () => {
   test('uses the split layout on the Duo inner display and on iPad', () => {
@@ -18,37 +18,34 @@ describe('layoutForWindow', () => {
   });
 });
 
-describe('composerLift', () => {
-  test('sits the field above the keyboard without counting the tab bar twice', () => {
-    expect(
-      composerLift({
-        windowHeight: 852,
-        keyboardHeight: 336,
-        keyboardOffset: 0,
-        reservedBottom: 96,
-      }),
-    ).toBe(240);
+describe('keyboardOverlap', () => {
+  test('pins to the top of a keyboard that fills the lower half', () => {
+    const windowHeight = 951;
+    const height = 476;
+    expect(keyboardOverlap(windowHeight, {height, screenY: windowHeight - height})).toBe(476);
   });
 
-  test('keeps the field on screen when the cover display is short', () => {
-    const lift = composerLift({
-      windowHeight: 466,
-      keyboardHeight: 336,
-      keyboardOffset: 0,
-      reservedBottom: 96,
-    });
-    expect(lift).toBeLessThan(240);
-    expect(96 + lift).toBeLessThanOrEqual(466 - 220);
+  test('does not subtract the safe area from the keyboard frame', () => {
+    expect(keyboardOverlap(951, {height: 476, screenY: 475})).toBe(476);
   });
 
-  test('subtracts a safe-area inset that the parent already applied', () => {
-    expect(
-      composerLift({
-        windowHeight: 1024,
-        keyboardHeight: 340,
-        keyboardOffset: 0,
-        reservedBottom: 34,
-      }),
-    ).toBe(306);
+  test('uses the frame height when screenY is not in window space', () => {
+    expect(keyboardOverlap(800, {height: 300, screenY: 0})).toBe(300);
+  });
+
+  test('reports no overlap once the keyboard is gone', () => {
+    expect(keyboardOverlap(678, {height: 0, screenY: 678})).toBe(0);
+  });
+});
+
+describe('composerBottom', () => {
+  test('replaces the tab bar with the keyboard instead of stacking them', () => {
+    expect(composerBottom(336, 96, 0)).toBe(336);
+    expect(composerBottom(0, 96, 0)).toBe(96);
+  });
+
+  test('keeps the list inset equal to the composer plus the keyboard', () => {
+    const bottom = composerBottom(476, 34, 0);
+    expect(messageListBottomInset(bottom, 64)).toBe(540);
   });
 });

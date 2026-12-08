@@ -18,27 +18,41 @@ export function layoutForWindow(width: number, height: number): 'large' | 'small
   return 'small';
 }
 
-// Extra space inserted under the composer while the keyboard is open.
-// `reservedBottom` is padding the screen already keeps (the tab bar, or a
-// safe-area inset that is still applied). The result is capped so a short
-// window, such as the Duo cover display, still shows the header and the field.
-export function composerLift({
-  windowHeight,
-  keyboardHeight,
-  keyboardOffset,
-  reservedBottom,
-}: {
-  windowHeight: number;
-  keyboardHeight: number;
-  keyboardOffset: number;
-  reservedBottom: number;
-}): number {
-  const lifted = keyboardHeight > 0 ? Math.max(0, keyboardHeight - reservedBottom) : 0;
-  const proposed = keyboardOffset + lifted;
-  if (!(windowHeight > 0)) {
-    return proposed;
+// How far the keyboard covers the bottom of the window.
+//
+// UIKit's UIKeyboardLayoutGuide.top is this edge. React Native does not
+// expose the guide, so the keyboard notification frame is used instead:
+// screenY is the top of the keyboard in screen coordinates, for a docked
+// keyboard, a full-width keyboard, and a split keyboard. The safe area is
+// not subtracted. The guide already covers that area, and subtracting it
+// leaves a gap between the composer and the fold.
+export function keyboardOverlap(
+  windowHeight: number,
+  frame?: {height?: number; screenY?: number} | null,
+): number {
+  if (!frame) {
+    return 0;
   }
-  const minimumVisible = 220;
-  const maxSpacer = Math.max(0, windowHeight - reservedBottom - minimumVisible);
-  return Math.min(proposed, maxSpacer);
+  const height = Number.isFinite(frame.height) ? Math.max(0, frame.height as number) : 0;
+  const screenY = frame.screenY;
+  if (windowHeight > 0 && typeof screenY === 'number' && Number.isFinite(screenY)) {
+    const fromBottom = windowHeight - screenY;
+    if (fromBottom >= 0 && Math.abs(fromBottom - height) <= 80) {
+      return fromBottom;
+    }
+  }
+  return height;
+}
+
+// Where the floating composer sits. An open keyboard replaces the resting
+// inset (tab bar or home indicator). It is not added to it.
+export function composerBottom(overlap: number, restingBottom: number, keyboardOffset: number): number {
+  if (overlap > 0) {
+    return Math.max(0, overlap + keyboardOffset);
+  }
+  return Math.max(0, restingBottom);
+}
+
+export function messageListBottomInset(bottom: number, composerHeight: number): number {
+  return Math.max(0, bottom + Math.max(0, composerHeight));
 }

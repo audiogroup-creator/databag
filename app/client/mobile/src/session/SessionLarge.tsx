@@ -1,6 +1,6 @@
 import React, {useState, useCallback, useEffect, useContext} from 'react';
 import {Pressable, View, useColorScheme} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {RingContextProvider} from '../context/RingContext';
 import {styles} from './Session.styled';
 import {Surface, Text, Icon, useTheme} from 'react-native-paper';
@@ -228,6 +228,7 @@ function SettingsScreen({nav}) {
 
 function HomeScreen({nav}) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     nav.contacts.closeDrawer();
@@ -246,7 +247,7 @@ function HomeScreen({nav}) {
       </View>
       <Surface elevation={2} style={styles.right} mode="flat">
         {!nav.focus && !nav.assemble && <Base />}
-        <SafeAreaView style={styles.right} edges={['top', 'bottom']}>
+        <SafeAreaView style={styles.right} edges={['top']}>
           <View style={styles.ring}>
             <Ring />
           </View>
@@ -257,7 +258,7 @@ function HomeScreen({nav}) {
               </View>
             )}
             {nav.assemble && (
-              <View style={styles.focus}>
+              <View style={[styles.focus, {paddingBottom: insets.bottom}]}>
                 <Assemble layout="large" close={() => nav.setAssemble(false)} openConversation={() => { nav.setAssemble(false); nav.setFocus(true)}} />
               </View>
             )}
