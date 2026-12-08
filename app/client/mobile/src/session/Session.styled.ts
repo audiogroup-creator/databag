@@ -135,12 +135,16 @@ export const styles = StyleSheet.create({
     position: 'absolute',
   },
   tabContainer: {
-    overflow: 'hidden',
     position: 'absolute',
     bottom: 0,
     left: 0,
     width: '100%',
     backgroundColor: 'transparent',
+  },
+  // Paper warns when a Surface has overflow hidden; clip in this inner View instead.
+  tabClip: {
+    width: '100%',
+    overflow: 'hidden',
   },
   tabWrapper: {
     overflow: 'hidden',

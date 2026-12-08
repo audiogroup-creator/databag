@@ -222,6 +222,7 @@ export function SessionSmall({share}: {share: {filePath: string; mimeType: strin
                 </Surface>
               </View>
               <Surface style={styles.tabContainer} elevation={4}>
+                <View style={styles.tabClip}>
                 <BlurView style={styles.blur} blurType="light" blurAmount={8} reducedTransparencyFallbackColor="dark" />
                 <View style={[styles.tabBar, {backgroundColor: theme.colors.bar}]}>
                   <SafeAreaView edges={['bottom', 'left', 'right']}>
@@ -294,6 +295,7 @@ export function SessionSmall({share}: {share: {filePath: string; mimeType: strin
                       )}
                     </View>
                   </SafeAreaView>
+                </View>
                 </View>
               </Surface>
             </View>
