@@ -134,6 +134,18 @@ export const styles = StyleSheet.create({
     height: '100%',
     position: 'absolute',
   },
+  coverRail: {
+    position: 'absolute',
+    zIndex: 5,
+    alignItems: 'center',
+    gap: 12,
+  },
+  coverRailButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    margin: 0,
+  },
   tabContainer: {
     position: 'absolute',
     bottom: 0,

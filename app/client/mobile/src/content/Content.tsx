@@ -1,6 +1,6 @@
 import React, {useEffect, useState, useCallback, useContext, createContext} from 'react';
 import {Surface, IconButton, Icon, Menu, Button, Text, TextInput, useTheme} from 'react-native-paper';
-import {Pressable, Platform, FlatList, View} from 'react-native';
+import {Pressable, Platform, FlatList, View, useWindowDimensions} from 'react-native';
 import {styles} from './Content.styled';
 import {useContent} from './useContent.hook';
 import {Channel} from '../channel/Channel';
@@ -9,12 +9,13 @@ import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BlurView} from '@react-native-community/blur';
 import {Confirm} from '../confirm/Confirm';
 import {useKeyboardOverlap} from '../utils/useKeyboardOverlap';
+import {coverRailInset, isDuoCoverScreen} from '../utils/windowLayout';
 
 const keyExtractor = (channel: any) => `${channel.cardId}:${channel.channelId}`;
 
 // Keyboard overlap plus the side safe area. The list keeps its height.
-type ChannelListInset = {bottom: number; left: number; right: number};
-const ChannelListCover = createContext<ChannelListInset>({bottom: 0, left: 0, right: 0});
+type ChannelListInset = {bottom: number; left: number; right: number; padBottom: number | null};
+const ChannelListCover = createContext<ChannelListInset>({bottom: 0, left: 0, right: 0, padBottom: null});
 
 function channelCoverProps(inset: ChannelListInset) {
   return {
@@ -58,7 +59,7 @@ const AllTab = React.memo(function AllTab({
   return (
     <FlatList
       style={styles.channels}
-      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right}]}
+      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right, ...(cover.padBottom != null ? {paddingBottom: cover.padBottom} : null)}]}
       {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
@@ -254,7 +255,7 @@ const UnreadTab = React.memo(function UnreadTab({
   return (
     <FlatList
       style={styles.channels}
-      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right}]}
+      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right, ...(cover.padBottom != null ? {paddingBottom: cover.padBottom} : null)}]}
       {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
@@ -425,7 +426,7 @@ const FavoritesTab = React.memo(function FavoritesTab({
   return (
     <FlatList
       style={styles.channels}
-      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right}]}
+      contentContainerStyle={[styles.flatListContent, {paddingLeft: cover.left, paddingRight: cover.right, ...(cover.padBottom != null ? {paddingBottom: cover.padBottom} : null)}]}
       {...channelCoverProps(cover)}
       data={data}
       initialNumToRender={8}
@@ -606,10 +607,13 @@ export function Content({
   const theme = useTheme();
   const keyboardOverlap = useKeyboardOverlap();
   const insets = useSafeAreaInsets();
+  const dim = useWindowDimensions();
+  const coverScreen = isDuoCoverScreen(dim.width, dim.height);
   const channelCover = layout === 'large' ? keyboardOverlap : 0;
   // Large layout is the left pane, flush with the screen's left edge only.
   const listLeft = insets.left;
-  const listRight = layout === 'large' ? 0 : insets.right;
+  const listRight = layout === 'large' ? 0 : coverScreen ? coverRailInset(insets.right) : insets.right;
+  const listPadBottom = coverScreen ? Math.max(insets.bottom, 12) : null;
   const [alert, setAlert] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [leave, setLeave] = useState(null as null | {cardId: string | null; channelId: string});
@@ -745,7 +749,7 @@ export function Content({
   const emptyTab = !allTab && !unreadTab && !favoritesTab;
 
   return (
-    <ChannelListCover.Provider value={{bottom: channelCover, left: listLeft, right: listRight}}>
+    <ChannelListCover.Provider value={{bottom: channelCover, left: listLeft, right: listRight, padBottom: listPadBottom}}>
     <View style={styles.container}>
       <View style={styles.content}>
         <Surface elevation={layout === 'large' ? 3 : 9} mode="flat" style={layout === 'large' ? styles.searchInputPad : {}}>

@@ -1,4 +1,4 @@
-import {composerBottom, keyboardOverlap, layoutForWindow, messageListBottomInset, splashArtSize} from './windowLayout';
+import {composerBottom, coverRailInset, isDuoCoverScreen, keyboardOverlap, layoutForWindow, messageListBottomInset, splashArtSize} from './windowLayout';
 
 describe('layoutForWindow', () => {
   test('uses the split layout on the Duo inner display and on iPad', () => {
@@ -47,6 +47,27 @@ describe('composerBottom', () => {
   test('keeps the list inset equal to the composer plus the keyboard', () => {
     const bottom = composerBottom(476, 34, 0);
     expect(messageListBottomInset(bottom, 64)).toBe(540);
+  });
+});
+
+describe('isDuoCoverScreen', () => {
+  test('is only the short Duo cover, in either orientation', () => {
+    expect(isDuoCoverScreen(466, 678)).toBe(true);
+    expect(isDuoCoverScreen(678, 466)).toBe(true);
+    expect(isDuoCoverScreen(402, 874)).toBe(false);
+    expect(isDuoCoverScreen(874, 402)).toBe(false);
+    expect(isDuoCoverScreen(440, 956)).toBe(false);
+    expect(isDuoCoverScreen(669, 951)).toBe(false);
+    expect(isDuoCoverScreen(951, 669)).toBe(false);
+    expect(isDuoCoverScreen(768, 1024)).toBe(false);
+    expect(isDuoCoverScreen(375, 667)).toBe(false);
+  });
+});
+
+describe('coverRailInset', () => {
+  test('keeps rows clear of the rail inside the side status bar', () => {
+    expect(coverRailInset(84)).toBeGreaterThanOrEqual(84);
+    expect(coverRailInset(0)).toBe(64);
   });
 });
 

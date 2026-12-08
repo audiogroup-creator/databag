@@ -1,5 +1,5 @@
 import React, {useState, useEffect, useContext} from 'react';
-import {Platform, Pressable, View, useColorScheme} from 'react-native';
+import {Platform, Pressable, View, useColorScheme, useWindowDimensions} from 'react-native';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {RingContextProvider} from '../context/RingContext';
 import {styles} from './Session.styled';
@@ -25,6 +25,7 @@ import {Call} from '../call/Call';
 import {Welcome} from '../welcome/Welcome';
 import {Request} from '../request/Request';
 import {Ready} from '../ready/Ready';
+import {coverRailRight, isDuoCoverScreen} from '../utils/windowLayout';
 
 const ContactStack = createNativeStackNavigator();
 const ContentStack = createNativeStackNavigator();
@@ -156,6 +157,8 @@ export function SessionSmall({share}: {share: {filePath: string; mimeType: strin
   const [showDisconnected, setShowDisconnected] = useState(false);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const dim = useWindowDimensions();
+  const coverScreen = isDuoCoverScreen(dim.width, dim.height);
 
   const textContact = (cardId: null | string) => {
     setTextCard({cardId});
@@ -221,6 +224,43 @@ export function SessionSmall({share}: {share: {filePath: string; mimeType: strin
                   <Settings showLogout={true} />
                 </Surface>
               </View>
+              {coverScreen && (
+                <View
+                  style={[styles.coverRail, {right: coverRailRight(insets.right), bottom: Math.max(insets.bottom, 12)}]}
+                  accessibilityRole="tablist">
+                  <IconButton
+                    accessibilityLabel="Topics"
+                    accessibilityState={{selected: tab === 'content'}}
+                    style={styles.coverRailButton}
+                    mode="contained"
+                    icon={tab === 'content' ? 'chat-circle-filled' : 'chat-circle'}
+                    iconColor={tab === 'content' ? theme.colors.primary : theme.colors.onSurface}
+                    size={26}
+                    onPress={() => setTab('content')}
+                  />
+                  <IconButton
+                    accessibilityLabel="Contacts"
+                    accessibilityState={{selected: tab === 'contacts'}}
+                    style={styles.coverRailButton}
+                    mode="contained"
+                    icon={tab === 'contacts' ? 'address-book-filled' : 'address-book'}
+                    iconColor={tab === 'contacts' ? theme.colors.primary : theme.colors.onSurface}
+                    size={26}
+                    onPress={() => setTab('contacts')}
+                  />
+                  <IconButton
+                    accessibilityLabel="Settings"
+                    accessibilityState={{selected: tab === 'settings'}}
+                    style={styles.coverRailButton}
+                    mode="contained"
+                    icon={tab === 'settings' ? 'gear-six-filled' : 'gear-six'}
+                    iconColor={tab === 'settings' ? theme.colors.primary : theme.colors.onSurface}
+                    size={26}
+                    onPress={() => setTab('settings')}
+                  />
+                </View>
+              )}
+              {!coverScreen && (
               <Surface style={styles.tabContainer} elevation={4}>
                 <View style={styles.tabClip}>
                 <BlurView style={styles.blur} blurType="light" blurAmount={8} reducedTransparencyFallbackColor="dark" />
@@ -298,6 +338,7 @@ export function SessionSmall({share}: {share: {filePath: string; mimeType: strin
                 </View>
                 </View>
               </Surface>
+              )}
             </View>
           </SafeAreaView>
           {state.showWelcome && <Onboarding scheme={scheme} />}

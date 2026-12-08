@@ -11,6 +11,29 @@
 export const WIDE_LAYOUT_MIN_WIDTH = 600;
 export const WIDE_LAYOUT_MIN_HEIGHT = 520;
 
+// Round icon buttons on the Duo cover's right edge. The cover already
+// reserves about 84pt there for the side status bar.
+export const COVER_RAIL_BUTTON = 48;
+
+export function isDuoCoverScreen(width: number, height: number): boolean {
+  const shortSide = Math.min(width, height);
+  const longSide = Math.max(width, height);
+  // Published cover size is 466 x 678 in both orientations. Slab iPhones are
+  // taller, and the inner display and iPad are larger on the short side.
+  return shortSide >= 440 && shortSide <= 520 && longSide >= 620 && longSide <= 760;
+}
+
+export function coverRailRight(safeRight: number): number {
+  if (safeRight > COVER_RAIL_BUTTON) {
+    return (safeRight - COVER_RAIL_BUTTON) / 2;
+  }
+  return 8;
+}
+
+export function coverRailInset(safeRight: number): number {
+  return Math.max(safeRight, coverRailRight(safeRight) + COVER_RAIL_BUTTON + 8);
+}
+
 export function layoutForWindow(width: number, height: number): 'large' | 'small' {
   if (width >= WIDE_LAYOUT_MIN_WIDTH && height >= WIDE_LAYOUT_MIN_HEIGHT) {
     return 'large';

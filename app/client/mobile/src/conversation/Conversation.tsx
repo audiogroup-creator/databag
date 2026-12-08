@@ -1,5 +1,5 @@
 import React, {useEffect, useState, useRef, useContext} from 'react';
-import {Animated, useAnimatedValue, Platform, Keyboard, TextInput as RawInput, InputAccessoryView, Modal, ScrollView, Pressable, View, FlatList} from 'react-native';
+import {Animated, useAnimatedValue, Platform, Keyboard, TextInput as RawInput, InputAccessoryView, Modal, ScrollView, Pressable, View, FlatList, useWindowDimensions} from 'react-native';
 import {styles} from './Conversation.styled';
 import {useConversation} from './useConversation.hook';
 import {Message} from '../message/Message';
@@ -18,7 +18,7 @@ import DocumentPicker from 'react-native-document-picker';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AppContext} from '../context/AppContext';
 import {ContextType} from '../context/ContextType';
-import {composerBottom, messageListBottomInset} from '../utils/windowLayout';
+import {composerBottom, coverRailInset, isDuoCoverScreen, messageListBottomInset} from '../utils/windowLayout';
 import {useKeyboardOverlap} from '../utils/useKeyboardOverlap';
 import {conversationScrollKey, readConversationScroll, saveConversationScroll} from './conversationScroll';
 
@@ -44,6 +44,7 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   const [sizeModal, setSizeModal] = useState(false);
   const app = useContext(AppContext) as ContextType;
   const insets = useSafeAreaInsets();
+  const dim = useWindowDimensions();
   const keyboardOverlap = useKeyboardOverlap();
   const [composerHeight, setComposerHeight] = useState(76);
   const [headerHeight, setHeaderHeight] = useState(layout === 'large' ? 64 : 72);
@@ -256,9 +257,12 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   // inset; it is not added to it.
   // The right pane is flush with the screen's right edge only. A full-width
   // phone or cover display is flush with both, including a side status bar.
+  const coverScreen = layout !== 'large' && isDuoCoverScreen(dim.width, dim.height);
   const padLeft = layout === 'large' ? 0 : insets.left;
-  const padRight = insets.right;
-  const restingBottom = layout === 'large' ? insets.bottom : 96;
+  const padRight = coverScreen ? coverRailInset(insets.right) : insets.right;
+  // The phone tab bar is 96pt. The Duo cover uses a side rail instead, so the
+  // composer rests on the bottom safe area, the same as the wide pane.
+  const restingBottom = layout === 'large' || coverScreen ? insets.bottom : 96;
   const composerOffset = composerBottom(keyboardOverlap, restingBottom, state.keyboardOffset);
   const listBottomInset = messageListBottomInset(composerOffset, composerHeight);
   const disableImage = !state.detailSet || !state.detail?.enableImage;

@@ -1,6 +1,6 @@
 import React, {useState, useCallback, useRef, useEffect, useContext, createContext} from 'react';
 import {Surface, Icon, IconButton, Menu, Button, Text, TextInput, useTheme} from 'react-native-paper';
-import {Pressable, FlatList, View, Platform} from 'react-native';
+import {Pressable, FlatList, View, Platform, useWindowDimensions} from 'react-native';
 import {styles} from './Contacts.styled';
 import {useContacts} from './useContacts.hook';
 import {Card} from '../card/Card';
@@ -8,9 +8,10 @@ import {ContactParams} from '../profile/Profile';
 import {Confirm} from '../confirm/Confirm';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BlurView} from '@react-native-community/blur';
+import {coverRailInset, isDuoCoverScreen} from '../utils/windowLayout';
 
 const keyExtractor = (card: any) => card.cardId;
-const ContactEdge = createContext({left: 0, right: 0});
+const ContactEdge = createContext({left: 0, right: 0, padBottom: null as number | null});
 
 const AllTab = React.memo(function AllTab({
   data,
@@ -63,7 +64,7 @@ const AllTab = React.memo(function AllTab({
       windowSize={10}
       updateCellsBatchingPeriod={50}
       removeClippedSubviews={true}
-      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right}]}
+      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right, ...(edge.padBottom != null ? {paddingBottom: edge.padBottom} : null)}]}
       showsVerticalScrollIndicator={false}
       renderItem={({item}) => {
         const syncStatus = item.status === 'connected' && item.offsync ? 'offsync' : item.status;
@@ -201,7 +202,7 @@ const RequestedTab = React.memo(function RequestedTab({
       windowSize={10}
       updateCellsBatchingPeriod={50}
       removeClippedSubviews={true}
-      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right}]}
+      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right, ...(edge.padBottom != null ? {paddingBottom: edge.padBottom} : null)}]}
       showsVerticalScrollIndicator={false}
       renderItem={({item}) => {
         const flair = item.status === 'connected' && item.offsync ? <Icon key="host" source="warning-circle" size={18} color={theme.colors.offsync} /> : <></>;
@@ -306,7 +307,7 @@ const ConnectedTab = React.memo(function ConnectedTab({
       windowSize={10}
       updateCellsBatchingPeriod={50}
       removeClippedSubviews={true}
-      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right}]}
+      contentContainerStyle={[styles.cardsContainer, {paddingLeft: edge.left, paddingRight: edge.right, ...(edge.padBottom != null ? {paddingBottom: edge.padBottom} : null)}]}
       showsVerticalScrollIndicator={false}
       renderItem={({item}) => {
         const syncStatus = item.offsync ? 'offsync' : item.status;
@@ -405,6 +406,10 @@ export function Contacts({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const dim = useWindowDimensions();
+  const coverScreen = isDuoCoverScreen(dim.width, dim.height);
+  const edgeRight = coverScreen ? coverRailInset(insets.right) : insets.right;
+  const edgePadBottom = coverScreen ? Math.max(insets.bottom, 12) : null;
   const [menuAction, setMenuAction] = useState(null as null | string);
   const {state, actions} = useContacts();
   const [more, setMore] = useState(null as null | string);
@@ -512,7 +517,7 @@ export function Contacts({
   }, [actions]);
 
   return (
-    <ContactEdge.Provider value={{left: insets.left, right: insets.right}}>
+    <ContactEdge.Provider value={{left: insets.left, right: edgeRight, padBottom: edgePadBottom}}>
     <View style={styles.component}>
       <View style={styles.contacts}>
         <Surface elevation={layout === 'large' ? 3 : 9} mode="flat" style={styles.surfaceMaxWidth}>
@@ -598,7 +603,7 @@ export function Contacts({
           </View>
         </View>
 
-        <View style={[styles.tabs, {paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right}]}>
+        <View style={[styles.tabs, {paddingLeft: 16 + insets.left, paddingRight: 16 + edgeRight}]}>
           <Pressable style={tab === 'all' ? styles.opaque : styles.opacity} onPress={() => setTab('all')}>
             <Surface style={styles.tab} elevation={tab === 'all' ? 10 : 2}>
               <Text style={tab === 'all' ? styles.tabSet : styles.tabUnset} color="white">
