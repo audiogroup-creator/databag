@@ -472,8 +472,8 @@ export function Settings({layout, setupNav}: {layout: string, setupNav: {back: (
             <Text style={styles.smHeader}>{state.strings.settings}</Text>
           </Surface>
         )}
-        <Animated.View style={[{...styles.navImage, top: layout !== 'large' ? 72 : 0, paddingLeft: insets.left, paddingRight: insets.right}, {opacity: profile}]}>
-          <Image style={[styles.navLogo, {width: undefined, alignSelf: 'stretch'}]} resizeMode={'contain'} source={{uri: state.imageUrl}} />
+        <Animated.View style={[{...styles.navImage, top: layout !== 'large' ? 72 : 0}, {opacity: profile}]}>
+          <Image style={styles.navLogo} resizeMode={'contain'} source={{uri: state.imageUrl}} />
           <Surface style={styles.overlap} elevation={2} mode="flat" />
         </Animated.View>
         <Animated.View style={[styles.scrollWrapper, {opacity: profile}]}>
