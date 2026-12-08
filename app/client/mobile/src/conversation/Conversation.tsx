@@ -52,7 +52,7 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
   const restoredScroll = useRef(false);
   const scrollKeyRef = useRef('');
   const contentHeight = useRef(0);
-  const contentLead = useRef(null);
+  const contentLead = useRef<string | null>(null);
   const scrollOffset = useRef(0);
   const busy = useRef(false);
   const scale = useAnimatedValue(0);
@@ -238,7 +238,7 @@ export function Conversation({layout, close, openDetails}: {layotu: string; clos
     }
   };
 
-  const media = state.assets.map((asset, index) => {
+  const media = state.assets.map((asset: {type: string; path: string}, index: number) => {
     if (asset.type === 'image') {
       return <ImageFile key={index} path={asset.path} disabled={sending} remove={() => actions.removeAsset(index)} />;
     } else if (asset.type === 'video') {

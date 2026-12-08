@@ -32,8 +32,8 @@ const OnboardStack = createNativeStackNavigator();
 
 function ContentTab({scheme, textCard, contentTab, share}: {scheme: string; textCard: {cardId: null | string}; contentTab: () => void; share: {filePath: string; mimeType: string}}) {
   const app = useContext(AppContext) as ContextType;
-  const navigationRef = useNavigationContainerRef();
-  const openConversation = props => {
+  const navigationRef = useNavigationContainerRef<any>();
+  const openConversation = (props: {navigation: {navigate: (screen: string) => void}}) => {
     props.navigation.navigate('conversation');
     contentTab();
   };
