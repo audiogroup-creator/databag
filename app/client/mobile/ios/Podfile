@@ -8,6 +8,15 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
+# Link this app with the iOS 27.1 SDK (Xcode 27.1) or later. iPhone Duo keeps
+# apps built with the iOS 26 SDK or earlier in a scaled, phone-sized window:
+# the inner display letterboxes them, and the cover display does not extend
+# under the side status bar. The deployment target above can stay where it is;
+# the SDK you link, not the minimum OS, decides that compatibility mode.
+# Do not set UIRequiresFullScreen. From iOS 27 it no longer opts out of
+# resizing, and a portrait-only iPhone app is scaled on the Duo inner display
+# and in Split View. Info.plist already allows every orientation.
+
 linkage = ENV['USE_FRAMEWORKS']
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
